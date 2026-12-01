@@ -56,7 +56,10 @@ fn main() -> ExitCode {
         let input = match input::load(day) {
             Ok(s) => s,
             Err(e) => {
-                eprintln!("day {day:02}: can't read {}: {e}", input::path(day).display());
+                eprintln!(
+                    "day {day:02}: can't read {}: {e}",
+                    input::path(day).display()
+                );
                 return ExitCode::FAILURE;
             }
         };
@@ -64,7 +67,11 @@ fn main() -> ExitCode {
         for (i, solve) in parts.iter().enumerate() {
             let start = Instant::now();
             let answer = solve(&input);
-            println!("day {day:02} part {}: {answer:<20} {:?}", i + 1, start.elapsed());
+            println!(
+                "day {day:02} part {}: {answer:<20} {:?}",
+                i + 1,
+                start.elapsed()
+            );
         }
     }
 

@@ -46,7 +46,9 @@ mod tests {
 "#;
 
 pub fn run(day: u32) -> io::Result<()> {
-    let days = Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join("days");
+    let days = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("src")
+        .join("days");
     let name = format!("day{day:02}");
     let file = days.join(format!("{name}.rs"));
 

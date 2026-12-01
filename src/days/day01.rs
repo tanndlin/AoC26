@@ -1,26 +1,27 @@
 //! Day 1
 //! https://adventofcode.com/2026/day/1
 
-use std::cmp::Reverse;
-
-use crate::util::count_items;
+use crate::util::Counter;
 
 pub fn part1(input: &str) -> u64 {
-    let counts = count_items(parse_input(input));
-
-    let mut sorted = counts.into_iter().collect::<Vec<_>>();
-    sorted.sort_by_key(|a| Reverse(a.1));
-
-    sorted.iter().take(3).map(|c| c.0).product()
+    let counts: Counter<_> = parse_input(input).collect();
+    counts
+        .most_common()
+        .iter()
+        .take(3)
+        .map(|c| c.item)
+        .product()
 }
 
 pub fn part2(input: &str) -> u64 {
-    let counts = count_items(parse_input(input));
-
-    let mut sorted = counts.into_iter().collect::<Vec<_>>();
-    sorted.sort_by_key(|a| a.1);
-
-    sorted.iter().take(3).map(|c| c.0).product()
+    let counts: Counter<_> = parse_input(input).collect();
+    counts
+        .most_common()
+        .iter()
+        .rev()
+        .take(3)
+        .map(|c| c.item)
+        .product()
 }
 
 /// Splits by lines and parses each to u64
@@ -67,7 +68,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "fill in EXAMPLE_2 and the expected answer"]
     fn part2_example() {
         assert_eq!(part2(EXAMPLE_2), 193050);
     }
