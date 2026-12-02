@@ -20,7 +20,7 @@ fn dist_to(cur_pos: u64, c: char) -> u64 {
 
 pub fn part1(input: &str) -> u64 {
     let mut dist = 0;
-    for c in input.chars() {
+    for c in input.chars().filter(|c| c.is_alphabetic()) {
         let cur_dist = dist_to(dist, c);
         dist += cur_dist;
     }
@@ -30,33 +30,13 @@ pub fn part1(input: &str) -> u64 {
 
 pub fn part2(input: &str) -> u64 {
     let counter: Counter<_> = input.chars().collect();
-    let mut dist = 0;
-
-    dist += 6 * counter.count(&'r');
-
-    if counter.count(&'v') > 0 {
-        dist += dist_to(dist, 'v');
-        dist += 6 * (counter.count(&'v') - 1);
-    }
-
-    if counter.count(&'b') > 0 {
-        dist += dist_to(dist, 'b');
-        dist += 6 * (counter.count(&'b') - 1);
-    }
-
-    if counter.count(&'g') > 0 {
-        dist += dist_to(dist, 'g');
-        dist += 6 * (counter.count(&'g') - 1);
-    }
-
-    if counter.count(&'y') > 0 {
-        dist += dist_to(dist, 'y');
-        dist += 6 * (counter.count(&'y') - 1);
-    }
-
-    if counter.count(&'o') > 0 {
-        dist += dist_to(dist, 'o');
-        dist += 6 * (counter.count(&'o') - 1);
+    let mut dist = 6 * counter.count(&'r');
+    for (i, c) in COLORS.iter().enumerate().skip(1).rev() {
+        let count = counter.count(c);
+        if count > 0 {
+            dist += (i as u64 + 6 - dist % 6) % 6;
+            dist += 6 * (count - 1); // first one already counted for
+        }
     }
 
     dist
