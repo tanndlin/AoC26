@@ -20,17 +20,9 @@ fn dist_to(cur_pos: u64, c: char) -> u64 {
 
 pub fn part1(input: &str) -> u64 {
     let mut dist = 0;
-    let mut cur_pos = 0;
-    for c in input.chars().filter(|c| c.is_alphabetic()) {
-        if c == COLORS[cur_pos % 6] {
-            cur_pos += 1;
-            dist += 1;
-        }
-
-        while c != COLORS[cur_pos % 6] {
-            cur_pos += 1;
-            dist += 1;
-        }
+    for c in input.chars() {
+        let cur_dist = dist_to(dist, c);
+        dist += cur_dist;
     }
 
     dist
