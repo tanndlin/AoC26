@@ -27,5 +27,6 @@ macro_rules! days {
 
 days! {
     1 => day01,
+    2 => day02,
     // @next-day (scaffolding inserts above this line)
 }
