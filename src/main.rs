@@ -2,9 +2,10 @@ use std::panic;
 use std::process::ExitCode;
 use std::time::Instant;
 
-use aoc26::{days, input};
+use aoc26::days;
 use clap::{Parser, Subcommand};
 
+mod aoc;
 mod scaffold;
 
 /// Advent of Code 2026 solutions.
@@ -26,20 +27,89 @@ struct Cli {
 enum Command {
     /// Create src/days/dayNN.rs from the template
     New { day: u32 },
+    /// Download a day's input into inputs/ (skipped if already there)
+    Fetch {
+        #[arg(value_parser = clap::value_parser!(u32).range(1..=25))]
+        day: u32,
+    },
+    /// Submit an answer; without ANSWER, runs the part and submits its result
+    Submit {
+        #[arg(value_parser = clap::value_parser!(u32).range(1..=25))]
+        day: u32,
+        #[arg(value_parser = clap::value_parser!(u8).range(1..=2))]
+        part: u8,
+        answer: Option<String>,
+    },
 }
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
 
-    match cli.command {
-        Some(Command::New { day }) => match scaffold::run(day) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("error: {e}");
-                ExitCode::FAILURE
-            }
-        },
-        None => run_days(cli.days, cli.copy),
+    let result = match cli.command {
+        Some(Command::New { day }) => scaffold::run(day).map_err(Into::into),
+        Some(Command::Fetch { day }) => aoc::fetch_input(day),
+        Some(Command::Submit { day, part, answer }) => return submit(day, part, answer),
+        None => return run_days(cli.days, cli.copy),
+    };
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("error: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn submit(day: u32, part: u8, answer: Option<String>) -> ExitCode {
+    let answer = match answer {
+        Some(a) => a,
+        None => {
+            let Some(parts) = days::get(day) else {
+                eprintln!("day {day:02}: not registered (try `cargo run -- new {day}`)");
+                return ExitCode::FAILURE;
+            };
+            let input = match aoc::load_or_fetch(day) {
+                Ok(s) => s,
+                Err(e) => {
+                    eprintln!("day {day:02}: {e}");
+                    return ExitCode::FAILURE;
+                }
+            };
+            install_todo_hook();
+            let Some(answer) = solve(parts[part as usize - 1], &input) else {
+                eprintln!("day {day:02} part {part}: still todo");
+                return ExitCode::FAILURE;
+            };
+            answer
+        }
+    };
+
+    println!("day {day:02} part {part}: submitting {answer}");
+    match aoc::submit(day, part, &answer) {
+        Ok(aoc::Outcome::Answered(aoc::Verdict::Correct)) => {
+            println!("correct!");
+            ExitCode::SUCCESS
+        }
+        Ok(aoc::Outcome::Answered(verdict)) => {
+            println!("{verdict}");
+            ExitCode::FAILURE
+        }
+        Ok(aoc::Outcome::AlreadyKnown(reason)) => {
+            println!("not submitted: {reason}");
+            ExitCode::FAILURE
+        }
+        Ok(aoc::Outcome::RateLimited(msg)) => {
+            println!("rate limited: {msg}");
+            ExitCode::FAILURE
+        }
+        Ok(aoc::Outcome::WrongLevel) => {
+            println!("the site isn't expecting part {part} (already solved, or part 1 isn't done)");
+            ExitCode::FAILURE
+        }
+        Err(e) => {
+            eprintln!("error: {e}");
+            ExitCode::FAILURE
+        }
     }
 }
 
@@ -57,13 +127,7 @@ fn run_days(mut ids: Vec<u32>, copy: bool) -> ExitCode {
         return ExitCode::FAILURE;
     }
 
-    // Silence the panic message for `todo!()`; keep it for everything else.
-    let default_hook = panic::take_hook();
-    panic::set_hook(Box::new(move |info| {
-        if !is_todo(info.payload()) {
-            default_hook(info);
-        }
-    }));
+    install_todo_hook();
 
     let mut latest = None;
 
@@ -73,26 +137,19 @@ fn run_days(mut ids: Vec<u32>, copy: bool) -> ExitCode {
             return ExitCode::FAILURE;
         };
 
-        let input = match input::load(day) {
+        let input = match aoc::load_or_fetch(day) {
             Ok(s) => s,
             Err(e) => {
-                eprintln!(
-                    "day {day:02}: can't read {}: {e}",
-                    input::path(day).display()
-                );
+                eprintln!("day {day:02}: {e}");
                 continue;
             }
         };
 
-        for (i, solve) in parts.iter().enumerate() {
+        for (i, &part) in parts.iter().enumerate() {
             let start = Instant::now();
-            let answer = match panic::catch_unwind(|| solve(&input)) {
-                Ok(answer) => answer,
-                Err(payload) if is_todo(&*payload) => {
-                    println!("day {day:02} part {}: todo", i + 1);
-                    continue;
-                }
-                Err(payload) => panic::resume_unwind(payload),
+            let Some(answer) = solve(part, &input) else {
+                println!("day {day:02} part {}: todo", i + 1);
+                continue;
             };
             println!(
                 "day {day:02} part {}: {answer:<20} {:?}",
@@ -111,6 +168,25 @@ fn run_days(mut ids: Vec<u32>, copy: bool) -> ExitCode {
     }
 
     ExitCode::SUCCESS
+}
+
+/// Silences the panic message for `todo!()` and keeps it for everything else.
+fn install_todo_hook() {
+    let default_hook = panic::take_hook();
+    panic::set_hook(Box::new(move |info| {
+        if !is_todo(info.payload()) {
+            default_hook(info);
+        }
+    }));
+}
+
+/// Runs one part; `None` if it hit `todo!()`. Any other panic propagates.
+fn solve(part: days::Solver, input: &str) -> Option<String> {
+    match panic::catch_unwind(|| part(input)) {
+        Ok(answer) => Some(answer),
+        Err(payload) if is_todo(&*payload) => None,
+        Err(payload) => panic::resume_unwind(payload),
+    }
 }
 
 /// Whether a panic payload came from `todo!()` ("not yet implemented").

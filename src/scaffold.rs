@@ -75,6 +75,6 @@ pub fn run(day: u32) -> io::Result<()> {
     )?;
 
     println!("created {}", file.display());
-    println!("put your input in {}", crate::input::path(day).display());
+    println!("its input downloads on the first run (or `cargo run -- fetch {day}`)");
     Ok(())
 }
