@@ -28,6 +28,10 @@ impl<T: Eq + Hash + Ord> Counter<T> {
         items.sort_by(|a, b| b.count.cmp(&a.count).then_with(|| a.item.cmp(&b.item)));
         items
     }
+
+    pub fn count(&self, item: &T) -> u64 {
+        *self.counts.get(item).unwrap_or(&0)
+    }
 }
 
 impl<T> IntoIterator for Counter<T> {
