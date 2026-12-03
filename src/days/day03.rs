@@ -3,16 +3,22 @@
 
 use std::collections::HashSet;
 
-pub fn part1(input: &str) -> u64 {
-    let trees = count_trees(input);
+use crate::util::{Line, Pos, positions_of};
 
+pub fn part1(input: &str) -> u64 {
+    count_squares(&positions_of(input, '#'), |a, b| a.y == b.y && b.x > a.x)
+}
+
+pub fn part2(input: &str) -> u64 {
+    // Squares are 4 way rotationaly symetric
+    count_squares(&positions_of(input, '#'), |a, b| a != b) / 4
+}
+
+fn count_squares(trees: &HashSet<Pos>, keep: impl Fn(Pos, Pos) -> bool) -> u64 {
     let mut total = 0;
-    for a in &trees {
-        for b in &trees {
-            if a.y != b.y || b.x <= a.x {
-                continue;
-            }
-            if completes_square(&trees, *a, *b) {
+    for &a in trees {
+        for &b in trees {
+            if keep(a, b) && completes_square(trees, a, b) {
                 total += 1;
             }
         }
@@ -21,94 +27,11 @@ pub fn part1(input: &str) -> u64 {
     total
 }
 
-pub fn part2(input: &str) -> u64 {
-    let trees = count_trees(input);
-
-    let mut total = 0;
-    for a in &trees {
-        for b in &trees {
-            if a == b {
-                continue;
-            }
-
-            if completes_square(&trees, *a, *b) {
-                total += 1;
-            }
-        }
-    }
-
-    // Squares are 4 way rotationaly symetric
-    total / 4
-}
-
 fn completes_square(trees: &HashSet<Pos>, a: Pos, b: Pos) -> bool {
-    let ab = Line { a, b };
-    let c = ab.rotate_90_clockwise().b;
-    let dir = ab.dir_vector();
-    let d = Pos {
-        x: c.x + dir.x,
-        y: c.y + dir.y,
-    };
+    let ab = Line::new(a, b);
+    let c = ab.rotate_ccw().b;
+    let d = c + ab.dir_vector();
     trees.contains(&c) && trees.contains(&d)
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-struct Pos {
-    x: i32,
-    y: i32,
-}
-
-struct Line {
-    a: Pos,
-    b: Pos,
-}
-
-impl Line {
-    pub fn dir_vector(&self) -> Pos {
-        Pos {
-            x: self.b.x - self.a.x,
-            y: self.b.y - self.a.y,
-        }
-    }
-
-    /// Rotates about A
-    pub fn rotate_90_clockwise(&self) -> Line {
-        let dir = self.dir_vector();
-        let rotated = Pos {
-            x: dir.y,
-            y: -dir.x,
-        };
-        let b = Pos {
-            x: self.a.x + rotated.x,
-            y: self.a.y + rotated.y,
-        };
-
-        Line { a: self.a, b }
-    }
-}
-
-impl Pos {
-    #[allow(dead_code)]
-    pub fn dist_sq(&self, other: &Pos) -> i32 {
-        (self.x - other.x).pow(2) + (self.y - other.y).pow(2)
-    }
-}
-
-fn count_trees(input: &str) -> HashSet<Pos> {
-    let mut ret = HashSet::new();
-
-    for (y, line) in input.split_ascii_whitespace().enumerate() {
-        for (x, c) in line.chars().enumerate() {
-            if c == '#' {
-                ret.insert(Pos {
-                    x: x as i32,
-                    y: y as i32,
-                });
-            }
-        }
-    }
-
-    ret
 }
 
 #[cfg(test)]
