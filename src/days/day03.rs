@@ -1,8 +1,6 @@
 //! Day 3
 //! https://adventofcode.com/2026/day/3
 
-use std::collections::HashSet;
-
 pub fn part1(input: &str) -> u64 {
     let trees = count_trees(input);
     let rows: Vec<_> = input.lines().collect();
@@ -50,23 +48,58 @@ pub fn part1(input: &str) -> u64 {
 }
 
 pub fn part2(input: &str) -> u64 {
-    let _ = input;
-    todo!()
+    let trees = count_trees(input);
+    let rows: Vec<_> = input.lines().collect();
+    let height = rows.len();
+    let width = rows[0].len();
+
+    let mut total = 0;
+    for i in 0..trees.len() {
+        for j in i + 1..trees.len() {
+            for k in j + 1..trees.len() {
+                for l in k + 1..trees.len() {
+                    // A B
+                    // C D
+
+                    let a = &trees[i];
+                    let b = &trees[j];
+                    let c = &trees[k];
+                    let d = &trees[l];
+
+                    if a.dist_sq(b) == b.dist_sq(d)
+                        && b.dist_sq(d) == d.dist_sq(c)
+                        && d.dist_sq(c) == c.dist_sq(a)
+                        && a.dist_sq(d) == b.dist_sq(c)
+                    {
+                        total += 1;
+                    }
+                }
+            }
+        }
+    }
+
+    total
 }
 
-#[derive(Debug, PartialEq, Eq, Hash)]
+#[derive(Debug, PartialEq)]
 struct Pos {
     x: usize,
     y: usize,
 }
 
-fn count_trees(input: &str) -> HashSet<Pos> {
-    let mut ret = HashSet::new();
+impl Pos {
+    pub fn dist_sq(&self, other: &Pos) -> usize {
+        ((self.x as i32 - other.x as i32).pow(2) + (self.y as i32 - other.y as i32).pow(2)) as usize
+    }
+}
+
+fn count_trees(input: &str) -> Vec<Pos> {
+    let mut ret = vec![];
 
     for (y, line) in input.split_ascii_whitespace().enumerate() {
         for (x, c) in line.chars().enumerate() {
             if c == '#' {
-                ret.insert(Pos { x, y });
+                ret.push(Pos { x, y })
             }
         }
     }
@@ -88,7 +121,12 @@ mod tests {
 
     /// Example from the part 2 description. Usually the same as part 1; if it
     /// differs, replace this with its own string literal.
-    const EXAMPLE_2: &str = EXAMPLE_1;
+    const EXAMPLE_2: &str = "\
+#.###
+.##.#
+##.##
+.#.#.
+.##.#";
 
     #[test]
     fn part1_example() {
@@ -96,8 +134,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "fill in EXAMPLE_2 and the expected answer"]
     fn part2_example() {
-        assert_eq!(part2(EXAMPLE_2), 0);
+        assert_eq!(part2(EXAMPLE_2), 5);
     }
 }
