@@ -12,8 +12,8 @@ pub fn part1(input: &str) -> u64 {
 }
 
 pub fn part2(input: &str) -> u64 {
-    let _ = input;
-    todo!()
+    let joined = input.lines().collect::<Vec<_>>().join("");
+    Barcode::from_str(&joined).unwrap().cheapest()
 }
 
 struct Barcode {
@@ -21,39 +21,32 @@ struct Barcode {
 }
 impl Barcode {
     fn cheapest(&self) -> u64 {
-        let mut cur = vec![Code::Red];
-        while !self.created_from(&cur) {
-            let mut index = cur.len() - 1;
-            loop {
-                let last = cur[index];
-                if last == Code::Violet {
-                    cur[index] = Code::Red;
-                    if index == 0 {
-                        cur.insert(0, Code::Red);
-                        break;
-                    } else {
-                        index -= 1;
-                    }
-                } else {
-                    cur[index] = cur[index].next();
-                    break;
-                }
+        for length in 1..self.codes.len() {
+            if self.is_possible_period(length) {
+                return length as u64;
             }
         }
-        cur.len() as u64
+
+        self.codes.len() as u64
     }
 
-    fn created_from(&self, cur: &[Code]) -> bool {
-        let mut built = vec![];
-        while built.len() < self.codes.len() {
-            built.extend(cur.iter().map(|&c| Some(c)));
-        }
-
-        for (a, b) in built.iter().zip(&self.codes) {
-            if let Some(b) = b {
-                if a.unwrap() != *b {
-                    return false;
+    fn is_possible_period(&self, length: usize) -> bool {
+        for index in 0..length {
+            // Make sure all of these postions are the same color
+            let mut forced_color = None;
+            let mut cur_index = index;
+            while cur_index < self.codes.len() {
+                if let Some(force) = forced_color {
+                    if let Some(cur_color) = self.codes[cur_index]
+                        && cur_color != force
+                    {
+                        return false;
+                    }
+                } else {
+                    forced_color = self.codes[cur_index];
                 }
+
+                cur_index += length;
             }
         }
 
@@ -70,18 +63,6 @@ enum Code {
     Blue,
     Violet,
 }
-impl Code {
-    fn next(&self) -> Self {
-        match self {
-            Code::Red => Code::Orange,
-            Code::Orange => Code::Yellow,
-            Code::Yellow => Code::Green,
-            Code::Green => Code::Blue,
-            Code::Blue => Code::Violet,
-            Code::Violet => panic!(),
-        }
-    }
-}
 
 impl FromStr for Barcode {
     type Err = ();
@@ -89,7 +70,7 @@ impl FromStr for Barcode {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let mut codes = vec![];
         for c in s.chars() {
-            codes.push(Code::try_from(c).map_or_default(|c| Some(c)));
+            codes.push(Code::try_from(c).ok())
         }
 
         Ok(Self { codes })
