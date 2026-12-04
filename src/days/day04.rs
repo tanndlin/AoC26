@@ -6,14 +6,14 @@ use std::str::FromStr;
 pub fn part1(input: &str) -> u64 {
     input
         .lines()
-        .map(|l| Barcode::from_str(l).unwrap())
+        .map(|l| l.parse::<Barcode>().unwrap())
         .map(|b| b.cheapest())
         .sum()
 }
 
 pub fn part2(input: &str) -> u64 {
-    let joined = input.lines().collect::<Vec<_>>().join("");
-    Barcode::from_str(&joined).unwrap().cheapest()
+    let joined = input.lines().collect::<String>();
+    joined.parse::<Barcode>().unwrap().cheapest()
 }
 
 struct Barcode {
@@ -21,36 +21,19 @@ struct Barcode {
 }
 impl Barcode {
     fn cheapest(&self) -> u64 {
-        for length in 1..self.codes.len() {
-            if self.is_possible_period(length) {
-                return length as u64;
-            }
-        }
-
-        self.codes.len() as u64
+        (1..=self.codes.len())
+            .find(|&len| self.is_possible_period(len))
+            .unwrap_or(0) as u64 // only hit on empty input
     }
 
     fn is_possible_period(&self, length: usize) -> bool {
-        for index in 0..length {
-            // Make sure all of these postions are the same color
-            let mut forced_color = None;
-            let mut cur_index = index;
-            while cur_index < self.codes.len() {
-                if let Some(force) = forced_color {
-                    if let Some(cur_color) = self.codes[cur_index]
-                        && cur_color != force
-                    {
-                        return false;
-                    }
-                } else {
-                    forced_color = self.codes[cur_index];
-                }
-
-                cur_index += length;
+        (0..length).all(|start| {
+            let mut known = self.codes.iter().skip(start).step_by(length).flatten();
+            match known.next() {
+                Some(first) => known.all(|c| c == first),
+                None => true,
             }
-        }
-
-        true
+        })
     }
 }
 
@@ -68,11 +51,7 @@ impl FromStr for Barcode {
     type Err = ();
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let mut codes = vec![];
-        for c in s.chars() {
-            codes.push(Code::try_from(c).ok())
-        }
-
+        let codes = s.chars().map(|c| Code::try_from(c).ok()).collect();
         Ok(Self { codes })
     }
 }
