@@ -47,8 +47,7 @@ pub fn fetch_input(day: u32) -> Result<()> {
         .and_then(|mut r| r.body_mut().read_to_string())
         .map_err(|e| match e {
             ureq::Error::StatusCode(400) => {
-                "the site rejected the session cookie; log in again and update .session"
-                    .to_string()
+                "the site rejected the session cookie; log in again and update .session".to_string()
             }
             ureq::Error::StatusCode(404) => format!("day {day} isn't available yet"),
             e => format!("couldn't download input: {e}"),
@@ -211,7 +210,10 @@ impl SubmissionLog {
             return Some(if s.answer == answer {
                 format!("already accepted: {answer}")
             } else {
-                format!("already solved with {}, which differs from {answer}", s.answer)
+                format!(
+                    "already solved with {}, which differs from {answer}",
+                    s.answer
+                )
             });
         }
         if let Some(s) = past.iter().find(|s| s.answer == answer) {
@@ -256,7 +258,11 @@ fn ensure_unlocked(day: u32) -> Result<()> {
     let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs();
     if now < unlock {
         let wait = Duration::from_secs(unlock - now);
-        let (h, m, s) = (wait.as_secs() / 3600, wait.as_secs() / 60 % 60, wait.as_secs() % 60);
+        let (h, m, s) = (
+            wait.as_secs() / 3600,
+            wait.as_secs() / 60 % 60,
+            wait.as_secs() % 60,
+        );
         return Err(format!("day {day} unlocks in {h}h {m:02}m {s:02}s").into());
     }
     Ok(())
@@ -313,9 +319,24 @@ mod tests {
     #[test]
     fn log_rules_out_known_answers() {
         let log = SubmissionLog(vec![
-            Submission { day: 3, part: 1, verdict: Verdict::TooHigh, answer: "500".into() },
-            Submission { day: 3, part: 1, verdict: Verdict::TooLow, answer: "100".into() },
-            Submission { day: 3, part: 2, verdict: Verdict::Correct, answer: "42".into() },
+            Submission {
+                day: 3,
+                part: 1,
+                verdict: Verdict::TooHigh,
+                answer: "500".into(),
+            },
+            Submission {
+                day: 3,
+                part: 1,
+                verdict: Verdict::TooLow,
+                answer: "100".into(),
+            },
+            Submission {
+                day: 3,
+                part: 2,
+                verdict: Verdict::Correct,
+                answer: "42".into(),
+            },
         ]);
         assert!(log.rules_out(3, 1, "500").is_some());
         assert!(log.rules_out(3, 1, "600").is_some());

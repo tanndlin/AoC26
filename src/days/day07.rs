@@ -1,6 +1,7 @@
 //! Day 7
 //! https://adventofcode.com/2026/day/7
 
+use nalgebra::DMatrix;
 use std::collections::HashMap;
 
 use crate::util::Pos;
@@ -46,9 +47,57 @@ pub fn part1(input: &str) -> String {
     locations["SHOVEL"].to_string()
 }
 
-pub fn part2(input: &str) -> u64 {
-    let _facts = parse(input);
-    todo!()
+pub fn part2(input: &str) -> String {
+    solve(&parse(input))["X"].to_string()
+}
+
+/// Solves as system of equations
+fn solve<'a>(facts: &[(&'a str, Fact<'a>)]) -> HashMap<&'a str, Pos> {
+    let mut ids: HashMap<&str, usize> = HashMap::new();
+    for (name, fact) in facts {
+        let others = match *fact {
+            Fact::At(_) => vec![],
+            Fact::Offset(_, other) => vec![other],
+            Fact::Between(a, b) => vec![a, b],
+        };
+        for n in [*name].into_iter().chain(others) {
+            let next = ids.len();
+            ids.entry(n).or_insert(next);
+        }
+    }
+
+    let mut a = DMatrix::<f64>::zeros(facts.len(), ids.len());
+    let mut b = DMatrix::<f64>::zeros(facts.len(), 2);
+    for (row, (name, fact)) in facts.iter().enumerate() {
+        match *fact {
+            Fact::At(p) => {
+                a[(row, ids[name])] += 1.0;
+                b[(row, 0)] = p.x as f64;
+                b[(row, 1)] = p.y as f64;
+            }
+            Fact::Offset(d, other) => {
+                a[(row, ids[name])] += 1.0;
+                a[(row, ids[other])] -= 1.0;
+                b[(row, 0)] = d.x as f64;
+                b[(row, 1)] = d.y as f64;
+            }
+            Fact::Between(p, q) => {
+                a[(row, ids[name])] += 2.0;
+                a[(row, ids[p])] -= 1.0;
+                a[(row, ids[q])] -= 1.0;
+            }
+        }
+    }
+
+    let x = a.svd(true, true).solve(&b, 1e-9).unwrap();
+    ids.into_iter()
+        .map(|(name, i)| {
+            (
+                name,
+                Pos::new(x[(i, 0)].round() as i32, x[(i, 1)].round() as i32),
+            )
+        })
+        .collect()
 }
 
 fn parse(input: &str) -> Vec<(&str, Fact<'_>)> {
@@ -85,10 +134,6 @@ SHOVEL is between F and C
 F is at 9960,13817
 D is between E and B";
 
-    /// Example from the part 2 description. Usually the same as part 1; if it
-    /// differs, replace this with its own string literal.
-    const EXAMPLE_2: &str = EXAMPLE_1;
-
     #[test]
     fn parses_each_statement() {
         let input =
@@ -106,11 +151,5 @@ D is between E and B";
     #[test]
     fn part1_example() {
         assert_eq!(part1(EXAMPLE_1), "10185,13797");
-    }
-
-    #[test]
-    #[ignore = "fill in EXAMPLE_2 and the expected answer"]
-    fn part2_example() {
-        assert_eq!(part2(EXAMPLE_2), 0);
     }
 }
