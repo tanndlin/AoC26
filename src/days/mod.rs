@@ -32,5 +32,6 @@ days! {
     4 => day04,
     5 => day05,
     6 => day06,
+    7 => day07,
     // @next-day (scaffolding inserts above this line)
 }

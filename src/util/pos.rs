@@ -1,4 +1,6 @@
-use std::ops::{Add, AddAssign, Mul, Neg, Sub, SubAssign};
+use std::fmt;
+use std::ops::{Add, AddAssign, Div, Mul, Neg, Sub, SubAssign};
+use std::str::FromStr;
 
 /// Grid position where y grows downward, so "up" is -y.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -52,6 +54,25 @@ impl Pos {
     }
 }
 
+impl fmt::Display for Pos {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{},{}", self.x, self.y)
+    }
+}
+
+/// Parses `x,y`, where either number may carry a sign (`+145,-39`).
+impl FromStr for Pos {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        let (x, y) = s
+            .split_once(',')
+            .ok_or_else(|| format!("expected `x,y`, got {s:?}"))?;
+        let num = |n: &str| n.trim().parse().map_err(|e| format!("{n:?} in {s:?}: {e}"));
+        Ok(Pos::new(num(x)?, num(y)?))
+    }
+}
+
 impl Add for Pos {
     type Output = Pos;
 
@@ -93,6 +114,14 @@ impl Mul<i32> for Pos {
 
     fn mul(self, rhs: i32) -> Self::Output {
         Pos::new(self.x * rhs, self.y * rhs)
+    }
+}
+
+impl Div<i32> for Pos {
+    type Output = Pos;
+
+    fn div(self, rhs: i32) -> Self::Output {
+        Pos::new(self.x / rhs, self.y / rhs)
     }
 }
 
